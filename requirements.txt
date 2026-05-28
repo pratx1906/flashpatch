@@ -1,0 +1,6 @@
+# Core requirements
+torch
+pytest
+wheel
+ninja
+matplotlib

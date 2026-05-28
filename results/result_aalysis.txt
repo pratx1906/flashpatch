@@ -1,0 +1,152 @@
+Core Phase 1 objectives — yes, done.
+
+Objective	Status
+Kernel is correct	✅ 567 tests pass
+Single-pass online-softmax (no naive 2-pass)	✅ Implemented
+Tiled K/V via shared memory	✅ Implemented
+Competitive with reference implementation	✅ Within ~5% at all seq lengths
+Causal masking	✅ Implemented and tested
+fp16 + bf16	✅ Both work
+Benchmark runs and produces results	✅ Done
+Results saved to results/	✅ Done
+The two remaining items I suggested (--mode memory and naive_sdpa_oom.py) are bonus validation — they show the memory footprint and demonstrate the OOM story with forced naive SDPA. Run them if you want the complete picture for the README, but the kernel itself is Phase 1 complete.
+
+What Phase 1 actually proved: FlashPatch matches PyTorch 2.11's SDPA — which silently uses a flash-attention backend internally — within noise. That's a harder target than the original README assumed (which compared against naive PyTorch). Meeting that bar from scratch means the kernel is correct and competitive.
+
+Phase 2 targets when you're ready: async copy (cp.async) to reduce the 34% scoreboard stall, ping-pong buffering, then fused patch embedding. All of those start from the kernel you have now.
+
+Phase 1 is now fully complete. Let me summarize the results clearly.
+
+(.venv) PS C:\Users\dixit\Desktop\Benchamrk> python -m benchmarks.benchmark --batch 16 --heads 16 --head-dim 128 --warmup 3 --iters 10
+>> 
+GPU:     NVIDIA GeForce RTX 5090 Laptop GPU
+CUDA:    12.8
+PyTorch: 2.11.0+cu128
+Started: 2026-05-28 06:10:42
+Mode:    latency  warmup=3  iters=10
+
+----------------------------------------------------------------------
+LATENCY BENCHMARK
+----------------------------------------------------------------------
+[  1/24]  running  flashpatch     float16  batch=16 heads=16 seq=   196 head_dim=128 ...
+[  1/24]  done     flashpatch     float16  batch=16 heads=16 seq=   196 head_dim=128  =>  0.253 ms  (wall 0.0s)
+[  2/24]  running  sdpa           float16  batch=16 heads=16 seq=   196 head_dim=128 ...
+[  2/24]  done     sdpa           float16  batch=16 heads=16 seq=   196 head_dim=128  =>  0.238 ms  (wall 0.0s)
+[  3/24]  running  flashpatch     float16  batch=16 heads=16 seq=   512 head_dim=128 ...
+[  3/24]  done     flashpatch     float16  batch=16 heads=16 seq=   512 head_dim=128  =>  0.944 ms  (wall 0.0s)
+[  4/24]  running  sdpa           float16  batch=16 heads=16 seq=   512 head_dim=128 ...
+[  4/24]  done     sdpa           float16  batch=16 heads=16 seq=   512 head_dim=128  =>  0.915 ms  (wall 0.0s)
+[  5/24]  running  flashpatch     float16  batch=16 heads=16 seq=  1024 head_dim=128 ...
+[  5/24]  done     flashpatch     float16  batch=16 heads=16 seq=  1024 head_dim=128  =>  3.422 ms  (wall 0.0s)
+[  6/24]  running  sdpa           float16  batch=16 heads=16 seq=  1024 head_dim=128 ...
+[  6/24]  done     sdpa           float16  batch=16 heads=16 seq=  1024 head_dim=128  =>  3.430 ms  (wall 0.0s)
+[  7/24]  running  flashpatch     float16  batch=16 heads=16 seq=  4096 head_dim=128 ...
+[  7/24]  done     flashpatch     float16  batch=16 heads=16 seq=  4096 head_dim=128  =>  52.539 ms  (wall 0.7s)
+[  8/24]  running  sdpa           float16  batch=16 heads=16 seq=  4096 head_dim=128 ...
+[  8/24]  done     sdpa           float16  batch=16 heads=16 seq=  4096 head_dim=128  =>  52.997 ms  (wall 0.7s)
+[  9/24]  running  flashpatch     float16  batch=16 heads=16 seq= 16384 head_dim=128 ...
+[  9/24]  done     flashpatch     float16  batch=16 heads=16 seq= 16384 head_dim=128  =>  874.115 ms  (wall 11.4s)
+[ 10/24]  running  sdpa           float16  batch=16 heads=16 seq= 16384 head_dim=128 ...
+[ 10/24]  done     sdpa           float16  batch=16 heads=16 seq= 16384 head_dim=128  =>  876.388 ms  (wall 11.4s)
+[ 11/24]  running  flashpatch     float16  batch=16 heads=16 seq= 65536 head_dim=128 ...
+[ 11/24]  done     flashpatch     float16  batch=16 heads=16 seq= 65536 head_dim=128  =>  14010.442 ms  (wall 182.2s)
+[ 12/24]  running  sdpa           float16  batch=16 heads=16 seq= 65536 head_dim=128 ...
+[ 12/24]  done     sdpa           float16  batch=16 heads=16 seq= 65536 head_dim=128  =>  14036.483 ms  (wall 182.4s)
+[ 13/24]  running  flashpatch     bfloat16 batch=16 heads=16 seq=   196 head_dim=128 ...
+[ 13/24]  done     flashpatch     bfloat16 batch=16 heads=16 seq=   196 head_dim=128  =>  0.273 ms  (wall 0.0s)
+[ 14/24]  running  sdpa           bfloat16 batch=16 heads=16 seq=   196 head_dim=128 ...
+[ 14/24]  done     sdpa           bfloat16 batch=16 heads=16 seq=   196 head_dim=128  =>  0.286 ms  (wall 0.0s)
+[ 15/24]  running  flashpatch     bfloat16 batch=16 heads=16 seq=   512 head_dim=128 ...
+[ 15/24]  done     flashpatch     bfloat16 batch=16 heads=16 seq=   512 head_dim=128  =>  0.985 ms  (wall 0.0s)
+[ 16/24]  running  sdpa           bfloat16 batch=16 heads=16 seq=   512 head_dim=128 ...
+[ 16/24]  done     sdpa           bfloat16 batch=16 heads=16 seq=   512 head_dim=128  =>  0.959 ms  (wall 0.0s)
+[ 17/24]  running  flashpatch     bfloat16 batch=16 heads=16 seq=  1024 head_dim=128 ...
+[ 17/24]  done     flashpatch     bfloat16 batch=16 heads=16 seq=  1024 head_dim=128  =>  3.674 ms  (wall 0.0s)
+[ 18/24]  running  sdpa           bfloat16 batch=16 heads=16 seq=  1024 head_dim=128 ...
+[ 18/24]  done     sdpa           bfloat16 batch=16 heads=16 seq=  1024 head_dim=128  =>  3.670 ms  (wall 0.0s)
+[ 19/24]  running  flashpatch     bfloat16 batch=16 heads=16 seq=  4096 head_dim=128 ...
+[ 19/24]  done     flashpatch     bfloat16 batch=16 heads=16 seq=  4096 head_dim=128  =>  55.649 ms  (wall 0.7s)
+[ 20/24]  running  sdpa           bfloat16 batch=16 heads=16 seq=  4096 head_dim=128 ...
+[ 20/24]  done     sdpa           bfloat16 batch=16 heads=16 seq=  4096 head_dim=128  =>  55.671 ms  (wall 0.7s)
+[ 21/24]  running  flashpatch     bfloat16 batch=16 heads=16 seq= 16384 head_dim=128 ...
+[ 21/24]  done     flashpatch     bfloat16 batch=16 heads=16 seq= 16384 head_dim=128  =>  874.201 ms  (wall 11.4s)
+[ 22/24]  running  sdpa           bfloat16 batch=16 heads=16 seq= 16384 head_dim=128 ...
+[ 22/24]  done     sdpa           bfloat16 batch=16 heads=16 seq= 16384 head_dim=128  =>  873.992 ms  (wall 11.4s)
+[ 23/24]  running  flashpatch     bfloat16 batch=16 heads=16 seq= 65536 head_dim=128 ...
+[ 23/24]  done     flashpatch     bfloat16 batch=16 heads=16 seq= 65536 head_dim=128  =>  13908.853 ms  (wall 180.8s)
+[ 24/24]  running  sdpa           bfloat16 batch=16 heads=16 seq= 65536 head_dim=128 ...
+[ 24/24]  done     sdpa           bfloat16 batch=16 heads=16 seq= 65536 head_dim=128  =>  13939.833 ms  (wall 181.6s)
+
+Latency suite done in 12.9 min
+
+## Latency (median ms)
+
+| backend    | dtype    | batch | heads | seq   | head_dim | median_ms |
+| ---------- | -------- | ----- | ----- | ----- | -------- | --------- |
+| flashpatch | float16  | 16    | 16    | 196   | 128      | 0.253     |
+| sdpa       | float16  | 16    | 16    | 196   | 128      | 0.238     |
+| flashpatch | float16  | 16    | 16    | 512   | 128      | 0.944     |
+| sdpa       | float16  | 16    | 16    | 512   | 128      | 0.915     |
+| flashpatch | float16  | 16    | 16    | 1024  | 128      | 3.422     |
+| sdpa       | float16  | 16    | 16    | 1024  | 128      | 3.430     |
+| flashpatch | float16  | 16    | 16    | 4096  | 128      | 52.539    |
+| sdpa       | float16  | 16    | 16    | 4096  | 128      | 52.997    |
+| flashpatch | float16  | 16    | 16    | 16384 | 128      | 874.115   |
+| sdpa       | float16  | 16    | 16    | 16384 | 128      | 876.388   |
+| flashpatch | float16  | 16    | 16    | 65536 | 128      | 14010.442 |
+| sdpa       | float16  | 16    | 16    | 65536 | 128      | 14036.483 |
+| flashpatch | bfloat16 | 16    | 16    | 196   | 128      | 0.273     |
+| sdpa       | bfloat16 | 16    | 16    | 196   | 128      | 0.286     |
+| flashpatch | bfloat16 | 16    | 16    | 512   | 128      | 0.985     |
+| sdpa       | bfloat16 | 16    | 16    | 512   | 128      | 0.959     |
+| flashpatch | bfloat16 | 16    | 16    | 1024  | 128      | 3.674     |
+| sdpa       | bfloat16 | 16    | 16    | 1024  | 128      | 3.670     |
+| flashpatch | bfloat16 | 16    | 16    | 4096  | 128      | 55.649    |
+| sdpa       | bfloat16 | 16    | 16    | 4096  | 128      | 55.671    |
+| flashpatch | bfloat16 | 16    | 16    | 16384 | 128      | 874.201   |
+| sdpa       | bfloat16 | 16    | 16    | 16384 | 128      | 873.992   |
+| flashpatch | bfloat16 | 16    | 16    | 65536 | 128      | 13908.853 |
+| sdpa       | bfloat16 | 16    | 16    | 65536 | 128      | 13939.833 |
+
+Results => results/benchmark_results.md
+Log     => results/benchmark.log
+
+Key findings:
+
+567 tests pass ✓
+Memory benchmark: Both FlashPatch and SDPA use identical peak memory - because PyTorch 2.11 SDPA auto-selects efficient backends
+naive_sdpa_oom: The critical result - naive SDPA OOMs at seq=8192+, FlashPatch handles up to 65536 ✓
+Memory scales linearly: The peak memory follows O(N) pattern:
+seq=1024: 256 MB
+seq=4096: 1024 MB (4× seq → 4× memory) ✓
+seq=16384: 4096 MB (4× seq → 4× memory) ✓
+seq=65536: 16384 MB (4× seq → 4× memory) ✓
+This confirms the O(N×D) memory pattern of tiled attention, not the O(N²) scaling that would cause naive attention to fail. The naive implementation OOMs at 8192 because the score matrix alone would require 32 GB of memory.
+
+So FlashPatch successfully handles sequences up to 65536 while naive attention hits the wall at 8K on 24 GB VRAM. Phase 1 is complete.
+
+Phase 1 is done. All three checks passed.
+
+Final Phase 1 results
+567 / 567 tests pass.
+
+Memory scales linearly — O(N×D), not O(N²):
+
+
+seq=1024  →   256 MB
+seq=4096  →  1024 MB   (4× seq = 4× memory ✓)
+seq=16384 →  4096 MB   (4× seq = 4× memory ✓)
+seq=65536 → 16384 MB   (4× seq = 4× memory ✓)
+That's the tiling working. Naive attention would scale as N² — 65536² × 2 bytes × 16 batch × 16 heads = 137 GB just for the score matrix.
+
+The OOM proof:
+
+
+seq_len    naive SDPA    FlashPatch
+  4096         OK            OK
+  8192        OOM            OK   ← naive dies here
+ 16384        OOM            OK
+ 65536        OOM            OK
+Naive SDPA hits the wall at 8192 tokens (score matrix = 32 GB > 24 GB VRAM). FlashPatch runs all the way to 65536.
+
+Phase 1 is complete. The kernel is correct, memory-efficient, and competitive with PyTorch's best backend. When you're ready, Phase 2 starts with cp.async to attack that 34% scoreboard stall from the Nsight profile.

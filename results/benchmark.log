@@ -1,0 +1,54 @@
+06:25:55  INFO   GPU:     NVIDIA GeForce RTX 5090 Laptop GPU
+06:25:55  INFO   CUDA:    12.8
+06:25:55  INFO   PyTorch: 2.11.0+cu128
+06:25:55  INFO   Started: 2026-05-28 06:25:55
+06:25:55  INFO   Mode:    memory  warmup=25  iters=100
+06:25:55  INFO   
+06:25:55  INFO   
+----------------------------------------------------------------------
+06:25:55  INFO   MEMORY BENCHMARK
+06:25:55  INFO   ----------------------------------------------------------------------
+06:25:55  INFO   [  1/12]  measuring memory  flashpatch     batch=16 seq=   196 ...
+06:25:55  INFO   [  1/12]       49 MB        flashpatch     batch=16 seq=   196
+06:25:55  INFO   [  2/12]  measuring memory  sdpa           batch=16 seq=   196 ...
+06:25:55  INFO   [  2/12]       49 MB        sdpa           batch=16 seq=   196
+06:25:55  INFO   [  3/12]  measuring memory  flashpatch     batch=16 seq=   512 ...
+06:25:55  INFO   [  3/12]      128 MB        flashpatch     batch=16 seq=   512
+06:25:55  INFO   [  4/12]  measuring memory  sdpa           batch=16 seq=   512 ...
+06:25:55  INFO   [  4/12]      128 MB        sdpa           batch=16 seq=   512
+06:25:55  INFO   [  5/12]  measuring memory  flashpatch     batch=16 seq=  1024 ...
+06:25:55  INFO   [  5/12]      256 MB        flashpatch     batch=16 seq=  1024
+06:25:55  INFO   [  6/12]  measuring memory  sdpa           batch=16 seq=  1024 ...
+06:25:55  INFO   [  6/12]      256 MB        sdpa           batch=16 seq=  1024
+06:25:55  INFO   [  7/12]  measuring memory  flashpatch     batch=16 seq=  4096 ...
+06:25:55  INFO   [  7/12]     1024 MB        flashpatch     batch=16 seq=  4096
+06:25:55  INFO   [  8/12]  measuring memory  sdpa           batch=16 seq=  4096 ...
+06:25:55  INFO   [  8/12]     1024 MB        sdpa           batch=16 seq=  4096
+06:25:55  INFO   [  9/12]  measuring memory  flashpatch     batch=16 seq= 16384 ...
+06:25:56  INFO   [  9/12]     4096 MB        flashpatch     batch=16 seq= 16384
+06:25:56  INFO   [ 10/12]  measuring memory  sdpa           batch=16 seq= 16384 ...
+06:25:57  INFO   [ 10/12]     4096 MB        sdpa           batch=16 seq= 16384
+06:25:57  INFO   [ 11/12]  measuring memory  flashpatch     batch=16 seq= 65536 ...
+06:26:11  INFO   [ 11/12]    16384 MB        flashpatch     batch=16 seq= 65536
+06:26:11  INFO   [ 12/12]  measuring memory  sdpa           batch=16 seq= 65536 ...
+06:26:24  INFO   [ 12/12]    16384 MB        sdpa           batch=16 seq= 65536
+06:26:24  INFO   
+## Peak Memory (MB)
+
+06:26:24  INFO   | backend    | batch | seq   | peak_memory_mb |
+| ---------- | ----- | ----- | -------------- |
+| flashpatch | 16    | 196   | 49             |
+| sdpa       | 16    | 196   | 49             |
+| flashpatch | 16    | 512   | 128            |
+| sdpa       | 16    | 512   | 128            |
+| flashpatch | 16    | 1024  | 256            |
+| sdpa       | 16    | 1024  | 256            |
+| flashpatch | 16    | 4096  | 1024           |
+| sdpa       | 16    | 4096  | 1024           |
+| flashpatch | 16    | 16384 | 4096           |
+| sdpa       | 16    | 16384 | 4096           |
+| flashpatch | 16    | 65536 | 16384          |
+| sdpa       | 16    | 65536 | 16384          |
+06:26:24  INFO   
+Results => results/benchmark_results.md
+06:26:24  INFO   Log     => results/benchmark.log
